@@ -22,6 +22,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticatedOrReadOnly # jwt 세션
 
+from config.custom_exceptions import PostNotFoundException # 추가 - 커스텀 예외처리 실습용
+
 # Create your views here.
 
 def hello_world(request):
@@ -47,10 +49,10 @@ class PostList(APIView):
     )
     def post(self, request, format=None):
         serializer = PostSerializer(data=request.data)
-        if serializer.is_valid():
+        if serializer.is_valid(raise_exception=True): # 예외처리 세션 - 중복된 게시글 제목 예외처리
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        # return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     
     # 게시글 전체 조회 
     @swagger_auto_schema(
@@ -457,3 +459,39 @@ class ImageUploadView(APIView):
 
 
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+#----------------예외처리 실습용----------------#
+'''
+# 미들웨어 예외처리 실습용 함수 기반 뷰
+@require_http_methods(["GET"])
+def get_post_detail(reqeust, id):
+    post = get_object_or_404(Post, pk=id)
+    post_detail_json = {
+        "id" : post.id,
+        "title" : post.title,
+        "content" : post.content,
+        "status" : post.status,
+        "user" : post.user.username
+    }
+    return JsonResponse({
+        "status" : 200,
+        "data": post_detail_json})
+
+# 커스텀 예외처리 실습용 함수 기반 뷰
+@require_http_methods(["GET"])
+def get_post_detail(reqeust, id):
+    try:
+        post = Post.objects.get(id=id)
+        post_detail_json = {
+            "id" : post.id,
+            "title" : post.title,
+            "content" : post.content,
+            "status" : post.status,
+            "user" : post.user.username
+        }
+        return JsonResponse({
+            "status" : 200,
+            "data": post_detail_json})
+    except Post.DoesNotExist:
+        raise PostNotFoundException
+'''

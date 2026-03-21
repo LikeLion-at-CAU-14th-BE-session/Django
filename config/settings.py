@@ -103,6 +103,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     "config.middleware.RequestLoggingMiddleware",
     "allauth.account.middleware.AccountMiddleware",
+    "config.middleware.ExceptionHandlerMiddleware", # 커스텀 예외 처리 미들웨어 추가
 ]
 ACCOUNT_LOGIN_METHODS = {'email'}                  # 로그인 방식 설정
 ACCOUNT_SIGNUP_FIELDS = ['email*', 'username*']    # 회원가입 시 필수 입력 필드 설정
@@ -129,7 +130,6 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
-
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
@@ -140,6 +140,7 @@ DATABASES = {
         'PORT': get_secret("DB_PORT"),
     }
 }
+
 
 
 # Password validation
@@ -244,6 +245,8 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
+    # 예외처리 세션 - DRF 예외처리 핸들러 설정
+    'EXCEPTION_HANDLER': 'config.custom_api_exception_handler.custom_api_exception_handler', 
 }
 
 REST_USE_JWT = True

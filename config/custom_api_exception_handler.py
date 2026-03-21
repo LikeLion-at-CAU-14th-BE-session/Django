@@ -12,7 +12,7 @@ def custom_api_exception_handler(exc, context):
 def _create_unified_response(response):
     error_detail = _extract_error_detail(response.data)
 
-    return {
+    result = {
         'success': False,
         'error': {
             'code': error_detail.get('code', 'DRF-API-ERROR'),
@@ -20,6 +20,11 @@ def _create_unified_response(response):
             'status_code': response.status_code,
         }
     }
+
+    if 'field_details' in error_detail:
+        result['error']['field_details'] = error_detail['field_details']
+
+    return result
 
 def _extract_error_detail(error_data):
     if isinstance(error_data, str):
@@ -54,20 +59,21 @@ def _extract_error_detail(error_data):
                 'code': getattr(error_data['detail'], 'code', 'unknown_error')
             }
         
-        field_errors = []
+        normalized_field_details = {}
+
         for field, messages in error_data.items():
-            if isinstance(messages, list) and messages:
-                field_errors.append(f"{field}: {messages[0]}")
+            if isinstance(messages, list):
+                normalized_messages = [str(msg) for msg in messages]
             else:
-                field_errors.append(f"{field}: {str(messages)}")
-        
-        if field_errors:
-            return {
-                'message': f"{len(field_errors)} validation errors occurred",
-                'code': 'validation_error',
-                'errors': field_errors,
-                'field_details': error_data
-            }
+                normalized_messages = [str(messages)]
+
+            normalized_field_details[field] = normalized_messages
+
+        return {
+            "message": f"{len(normalized_field_details)} validation errors occurred",
+            "code": "validation_error",
+            "field_details": normalized_field_details
+        }
     
     return {
         'message': str(error_data),

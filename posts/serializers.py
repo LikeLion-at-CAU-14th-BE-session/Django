@@ -44,6 +44,13 @@ class PostSerializer(serializers.ModelSerializer):
 
 # DRF-API-과제
 class CommentSerializer(serializers.ModelSerializer):
+  content = serializers.CharField(
+        min_length=15,
+        error_messages={
+            "min_length": "댓글은 최소 15자 이상 작성해주세요.",
+        }
+    )
+  
   class Meta:
     model = Comment
     fields = "__all__"
